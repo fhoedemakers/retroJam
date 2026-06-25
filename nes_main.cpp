@@ -66,28 +66,32 @@ static const MenuFdsHooks fdsMenuHooks = {
 // `g_settings_visibility` is `const int8_t *`, but it can point at
 // non-const storage just fine.
 int8_t g_settings_visibility_nes[MOPT_COUNT] = {
-    0,                               // Exit Game, or back to menu. Always visible when in-game.
-    0,                               // Reset Game. Always visible when in-game.
+     0,                               // Exit Game, or back to menu. Always visible when in-game.
+    0,                               // Reset Game
+    BOOTLOADER_BUILD,                // Return to emuLoader picker (only when built for the loader)
     0,                               // Save / Restore State
-    !HSTX,                           // Screen Mode (only when not HSTX)
-    HSTX,                            // Scanlines toggle (only when HSTX)
+    1,                               // Screen Mode
+    0,                               // Scanlines toggle (superseded by Screen Mode)
+    HSTX,                            // Scanline Type (HSTX only)
     1,                               // FPS Overlay
     0,                               // Audio Enable
     0,                               // Frame Skip
-    (ENABLEDVI),                     // Display Mode (only when DVI is enabled)
-    (EXT_AUDIO_IS_ENABLED),          // External Audio
+    HSTX && ENABLEDVI,                            // Display Mode (HDMI or DVI, only when HSTX is enabled, because non-HSTX builds always use HDMI)
+    (EXT_AUDIO_IS_ENABLED ), // External Audio
     1,                               // Font Color
     1,                               // Font Back Color
     ENABLE_VU_METER,                 // VU Meter
-    // (USE_I2S_AUDIO == PICO_AUDIO_I2S_DRIVER_TLV320),                // Fruit Jam Internal Speaker
+    //(HW_CONFIG == 8),                // Fruit Jam Internal Speaker
     (HW_CONFIG == 8),                // Fruit Jam Volume Control
     0,                               // DMG Palette (NES emulator does not use GameBoy palettes)
     0,                               // Border Mode (Super Gameboy style borders not applicable for NES)
     1,                               // Rapid Fire on A
     1,                               // Rapid Fire on B
-    0,                               // Auto Swap FDS, determined by Frens::isPsramEnabled() at runtime since it depends on whether PSRAM is available for loading the disk image
-    1,                               // Enter Bootsel Mode
-    0                                // FDS Disk Swap (toggled on after fdsParse succeeds)
+    0,                               // Auto Insert Disk A, enabled at runtime on RP2350
+    0,                               // Auto Swap FDS, enabled at runtime on RP2350
+    0,                               // FDS Disk Swap (toggled on after fdsParse succeeds)
+    0,                               // Overclock (CPU high clock toggle)
+    1,                               // Enter bootsel mode
 };
 
 const uint8_t g_available_screen_modes_nes[] = {

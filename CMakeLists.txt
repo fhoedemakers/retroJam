@@ -60,12 +60,30 @@ endif()
 
 add_definitions( -DNDEBUG )
 
-include(${PICO_SDK_PATH}/lib/tinyusb/hw/bsp/family_support.cmake)
+# ---------------------------------------------------------------------------
+# TinyUSB family support + Pico SDK init
+# ---------------------------------------------------------------------------
+set(FAMILY rp2040)
+include($ENV{PICO_SDK_PATH}/lib/tinyusb/hw/bsp/family_support.cmake)
+
+if(ENABLE_PIO_USB EQUAL 0 AND TARGET tinyusb_common_base)
+    get_target_property(_tu_defs tinyusb_common_base INTERFACE_COMPILE_DEFINITIONS)
+    if(_tu_defs)
+        list(REMOVE_ITEM _tu_defs "CFG_TUH_RPI_PIO_USB=1")
+        set_target_properties(tinyusb_common_base PROPERTIES
+            INTERFACE_COMPILE_DEFINITIONS "${_tu_defs}")
+    endif()
+endif()
+
 project(${projectname} C CXX ASM)
-# NOTE: pico_sdk_import.cmake is imported by family_initialize_project()
-#       family_initialize_project() also calls pico_sdk_init().
-#       latest master branch of pico-sdk is required for PIO USB support.
-family_initialize_project(${projectname} ${CMAKE_CURRENT_LIST_DIR})
+pico_sdk_init()
+
+if(ENABLE_PIO_USB EQUAL 1)
+    message("Checking for PIO USB support...")
+    check_and_add_pico_pio_usb_support()
+endif()
+message("PIO USB support: ${ENABLE_PIO_USB}, using PIO: ${PIO_USB_USE_PIO}")
+
 add_executable(${projectname}
     main.cpp
     DefaultSS444.c
@@ -102,7 +120,19 @@ endif()
 
 pico_enable_stdio_usb(${projectname} 0)
 
-family_configure_target(${projectname} "" )
+# ---------------------------------------------------------------------------
+# Compile options
+# ---------------------------------------------------------------------------
+target_compile_definitions(${projectname} PRIVATE
+    PICO_RP2040_USB_DEVICE_ENUMERATION_FIX=1
+)
+
+target_compile_options(${projectname} PRIVATE
+    -Wno-unused-parameter
+    -Wno-unused-function
+    -Wno-cast-function-type
+    -Wno-maybe-uninitialized
+)
 
 target_compile_definitions(${projectname} PRIVATE
     DVICONFIG=${DVICONFIG}
@@ -150,6 +180,11 @@ target_compile_definitions(${projectname} PRIVATE
     LSB_FIRST=1                     # SMS emulator LSB first input
     MB_SMS=1                        # SMS emulator Megabios support (Needed?)
     RETROJAM=1                       # retroJam specific code adjustments
+    # Route clk_hstx from PLL_USB at 378 MHz overclock so PLL_SYS jitter no longer
+    # closes the TMDS eye-pattern (dots/dotted lines on strict HDMI receivers).
+    # FrensHelpers::setClocksAndStartStdio only honors this when PIO-USB is in use
+    # (PLL_USB must stay at 48 MHz for native TinyUSB).
+    GENESIS_OVERCLOCK_HSTX_FIX=1
     #HSTX_DEBUG=1
 
 )
@@ -209,6 +244,7 @@ target_link_libraries(${projectname} PRIVATE
     dvi
     util
     tinyusb_host 
+    tinyusb_board
     pico_shared  
     xinput_host   
     infones
