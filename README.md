@@ -1,5 +1,10 @@
 # retroJam, a multi retro game console emulator
 
+> [!IMPORTANT]
+> This repository is no longer maintained and will not receive further updates.
+> Use [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) instead. It lets you choose from a
+> collection of emulators, including those for the systems supported by retroJam, from an on-screen menu on a single board.
+
 This project is a multi retro console emulator primarely for [Adafruit Fruit Jam](https://www.adafruit.com/product/6200), capable of emulating a few classic 8-bit systems and even the 16-bit Sega Genesis. 
 
 Some emulators have savestate support.
